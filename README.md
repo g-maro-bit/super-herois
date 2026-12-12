@@ -1,0 +1,35 @@
+# Super Heróis de Blocos
+
+Jogo 3D de navegador, no estilo blocos de montar, com três heróis numa cidade grande:
+
+- **Escaravelho** (vermelho, besouro branco no peito): super pulo.
+- **Capitão Azul** (azul, capa e botas vermelhas): voa enquanto segura PULAR.
+- **Ave Noturna** (preto, ave branca de asas abertas no peito): o mais rápido, plana no ar.
+
+Missão: salvar as pessoas que pedem SOCORRO nos telhados e na rua e levá-las até os pontos de RESGATE verdes. A seta sobre o herói mostra o caminho.
+
+**Jogar (GitHub Pages):** https://g-maro-bit.github.io/super-herois/
+
+## Controles
+
+- **Celular/tablet:** arraste na metade esquerda da tela para andar; botão PULAR à direita.
+- **Teclado:** setas ou WASD para andar, espaço para pular, 1/2/3 para trocar de herói.
+
+## Versões
+
+Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página inicial (`index.html`) lista todas.
+
+| Pasta | O que mudou |
+|---|---|
+| `v1/` | Primeira versão: três heróis numa cidade pequena, peças douradas |
+| `v2/` | Cidade ~20× maior em área, ruas em grade, resgate de pessoas |
+| `v3/` | Cidade 3× maior, horizonte pintado, barreiras policiais, botão Reiniciar, um herói por vez, voo sem tremer |
+| `v4/` | Cidade "sem fim": cenário continua além do isolamento da polícia e some na neblina; prédios agrupados por cor (mais leve) |
+
+Para criar uma versão nova: copie a pasta mais recente (ex.: `v4/` → `v5/`), altere e adicione um botão em `index.html`.
+
+## Para quem mexe no código
+
+- Site estático, sem build. Cada versão é um único `index.html` com HTML, CSS e JavaScript.
+- Three.js r128 está em `vendor/three.min.js` (licença em `vendor/three.LICENSE`).
+- Para testar localmente: `python3 -m http.server` na raiz e abrir `http://localhost:8000/`.

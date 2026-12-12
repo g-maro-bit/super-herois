@@ -31,6 +31,7 @@ Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página
 | `v7/` | Estética realista (asfalto com faixas, calçadas, gramados, prédios de vidro/tijolo/concreto, postes, árvores, nuvens), 60 carros andando, ciclo de dia e noite de 4 min com janelas acesas, estrelas e luz dos postes; botão ☀️/🌙 pula para o dia ou a noite |
 | `v8/` | Trânsito com regras (preferência nos cruzamentos, distância do veículo da frente, para para heróis e pedestres), 16 motos com piloto, 31 carros e 14 motos estacionados; o herói entra e dirige (botão DIRIGIR/PILOTAR, tecla F) e pode levar a pessoa resgatada no veículo |
 | `v9/` | Crimes: assaltos aos 3 bancos a cada ~1 min (alarme, ícone 🚨 no mapa, seta vermelha); carro de fuga pelas ruas; parar com teia (Escaravelho), laser (Capitão Azul), corda (Ave Noturna) ou batendo com um veículo; ladrões fogem a pé e são presos ao encostar ou com o poder; polícia chega; contador de presos |
+| `v10/` | Vidas: 5 corações por herói (meio coração por queda de mais de ~17 de altura, fogo, soco de ladrão, atropelamento pelo carro de fuga ou batida forte); ao zerar, volta à nova Praça da Cidade (chafariz, bancos, flores); restaurantes recuperam a vida (pegar no balcão, levar à mesa, comer); Capitão Azul mergulha inclinado ao descer |
 
 Para criar uma versão nova: copie a pasta mais recente (ex.: `v4/` → `v5/`), altere e adicione um botão em `index.html`.
 

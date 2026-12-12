@@ -28,6 +28,7 @@ Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página
 | `v4/` | Cidade "sem fim": cenário continua além do isolamento da polícia e some na neblina; prédios agrupados por cor (mais leve) |
 | `v5/` | Minimapa (toque amplia), 10 lojas com interior (3 bancos, 4 restaurantes, motos, supercarros, livraria), pedestres nas calçadas, botão PODER: teia do Escaravelho, laser do Capitão Azul, corda-gancho da Ave Noturna |
 | `v6/` | Câmera giratória: arrastar o dedo na metade direita da tela (ou o mouse) gira a câmera; o joystick anda na direção da câmera |
+| `v7/` | Estética realista (asfalto com faixas, calçadas, gramados, prédios de vidro/tijolo/concreto, postes, árvores, nuvens), 60 carros andando, ciclo de dia e noite de 4 min com janelas acesas, estrelas e luz dos postes; botão ☀️/🌙 pula para o dia ou a noite |
 
 Para criar uma versão nova: copie a pasta mais recente (ex.: `v4/` → `v5/`), altere e adicione um botão em `index.html`.
 

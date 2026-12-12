@@ -13,7 +13,8 @@ Missão: salvar as pessoas que pedem SOCORRO nos telhados e na rua e levá-las a
 ## Controles
 
 - **Celular/tablet:** arraste na metade esquerda da tela para andar; botão PULAR à direita.
-- **Teclado:** setas ou WASD para andar, espaço para pular, 1/2/3 para trocar de herói.
+- **Teclado:** setas ou WASD para andar, espaço para pular, E para o poder, 1/2/3 para trocar de herói.
+- **Celular:** botão PODER fica acima do PULAR (segure).
 
 ## Versões
 
@@ -25,6 +26,7 @@ Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página
 | `v2/` | Cidade ~20× maior em área, ruas em grade, resgate de pessoas |
 | `v3/` | Cidade 3× maior, horizonte pintado, barreiras policiais, botão Reiniciar, um herói por vez, voo sem tremer |
 | `v4/` | Cidade "sem fim": cenário continua além do isolamento da polícia e some na neblina; prédios agrupados por cor (mais leve) |
+| `v5/` | Minimapa (toque amplia), 10 lojas com interior (3 bancos, 4 restaurantes, motos, supercarros, livraria), pedestres nas calçadas, botão PODER: teia do Escaravelho, laser do Capitão Azul, corda-gancho da Ave Noturna |
 
 Para criar uma versão nova: copie a pasta mais recente (ex.: `v4/` → `v5/`), altere e adicione um botão em `index.html`.
 

@@ -34,6 +34,15 @@
   #play:active{transform:translateY(4px);box-shadow:0 2px 0 #222}
   #win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
   #win div{font-size:clamp(26px,6vw,48px);color:#ffd21f;-webkit-text-stroke:2px #222;text-shadow:0 5px 0 #222;font-weight:bold;text-align:center}
+  .act{position:fixed;width:64px;height:64px;border-radius:50%;background:rgba(20,20,20,.45);border:3px solid rgba(255,255,255,.85);color:#fff;font-size:28px;display:none;align-items:center;justify-content:center;flex-direction:column;line-height:1;cursor:pointer;user-select:none}
+  .act small{font-size:9px;font-weight:bold;margin-top:2px;letter-spacing:.3px}
+  .act.on{background:rgba(255,190,30,.75)}
+  #weapon{right:22px;top:176px;width:84px;height:84px;font-size:44px}
+  #run{right:122px;bottom:64px}#crouch{right:122px;bottom:142px}#grab{right:200px;bottom:64px}#view{right:26px;bottom:310px}
+  #lifebar{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(320px,40vw);height:20px;background:rgba(0,0,0,.55);border:3px solid #fff;border-radius:12px;overflow:hidden;display:none;pointer-events:none}
+  #lifebar div{height:100%;width:100%;background:linear-gradient(#5ff27a,#1fa83a);transition:width .25s}
+  #lifebar div.low{background:linear-gradient(#ff7a6a,#d01b1b)}
+  #lifebar span{position:absolute;inset:0;color:#fff;font-weight:bold;font-size:13px;text-align:center;line-height:20px;text-shadow:0 1px 2px #000}
   #hearts{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border:3px solid #222;border-radius:14px;padding:2px 10px;box-shadow:0 3px 0 #222;font-size:26px;line-height:1.1;pointer-events:none;display:none;white-space:nowrap}
   .heart{display:inline-block;margin:0 1px;color:#ddd;-webkit-text-stroke:1.5px #222}
   .heart.full{color:#e3000b}
@@ -70,6 +79,12 @@
 <div id="stick"><div id="knob"></div></div>
 <div id="toast"></div>
 <div id="hearts"></div>
+<div id="lifebar"><div></div><span>VIDA</span></div>
+<div class="act" id="weapon">👊</div>
+<div class="act" id="run">🏃<small>CORRER</small></div>
+<div class="act" id="crouch">🧎<small>AGACHAR</small></div>
+<div class="act" id="grab">✋<small>PEGAR</small></div>
+<div class="act" id="view">👁<small>VISÃO</small></div>
 <div id="hurt"></div>
 <div id="start">
   <div style="display:flex;flex-direction:column;align-items:center">
@@ -660,7 +675,7 @@ const HEROES = [
   {id:'ave', name:'Ave Noturna', suit:'#151515', head:'#151515', skin:'#ffcd36', hands:'#151515', legs:'#151515', boots:'#151515', belt:'#3a3a3a', buckle:'#888888', ears:true,
    power:'Ave Noturna: rápido, PLANA no ar · PODER: corda-gancho que puxa até o prédio', jump:16, speed:15},
   {id:'ladrao', name:'Ladrão', suit:'#2a2a2a', head:'#2a2a2a', skin:'#ffcd36', hands:'#2a2a2a', legs:'#2a2a2a', boots:'#111111', belt:'#111111', buckle:'#111111', thief:true,
-   power:'Ladrão: pegue a ARMA (círculo amarelo) · segure PODER perto de alguém para render e pegar o dinheiro', jump:5, speed:6}
+   power:'Ladrão: pegue a ARMA (círculo amarelo) · ✋ PEGAR · 🔫 RENDER perto de alguém · 👊 troca arma · 🏃 correr · 🧎 agachar · 🔓 abrir carro', jump:5, speed:6}
 ];
 
 const SKINS = ['#f3d2b3','#e8b98f','#c98e62','#a0673f','#7a4a2b','#5a3520'];
@@ -692,7 +707,7 @@ function makeFig(h){
   body.add(model);
   const mixer = new THREE.AnimationMixer(model), acts = {};
   const find = re => src.animations.find(c=>re.test(c.name.split('|').pop()));
-  const clips = {idle:find(/^(Man_)?Idle$/), walk:find(/^(Man_)?Walk$/), run:find(/^(Man_)?Run$/), jump:find(/^(Man_)?Jump$/), gun:find(/^Idle_Gun_Pointing$/), sit:find(/^Man_Sitting$/), wave:find(/^Wave$/)};
+  const clips = {idle:find(/^(Man_)?Idle$/), walk:find(/^(Man_)?Walk$/), run:find(/^(Man_)?Run$/), jump:find(/^(Man_)?Jump$/), gun:find(/^Idle_Gun_Pointing$/), sit:find(/^Man_Sitting$/), punch:find(/^(Man_)?Punch(_Right)?$/), wave:find(/^Wave$/)};
   for(const n in clips) if(clips[n]) acts[n] = mixer.clipAction(clips[n]);
   const cur = acts.idle; cur.play();
   // lado de cada osso: arms[0]/legs[0] são o lado -x da figura
@@ -1142,14 +1157,14 @@ function enterVehicle(c){
   if(inside || u.swing || u.grap || p.position.y > 1.5) return;
   drive = c; c.mode = 'driven'; c.v = c.v || 0; u.vy = 0; u.flyMode = false;
   if(c.type==='car') p.visible = false;
-  toast(c.type==='car' ? '🚗 Dirigindo!' : '🏍️ Pilotando!');
+  toast(c.type==='car' ? '🚗 Dirigindo!' : '🏍️ Pilotando!'); setTimeout(refreshButtons,0);
 }
 function exitVehicle(){
   const c = drive, p = heroes[current], u = p.userData; drive = null;
   c.mode = 'parked'; c.v = 0;
   p.visible = true; const rx = Math.sin(c.ang), rz = Math.cos(c.ang);
   p.position.set(c.x - rx*(c.type==='car'?2.9:1.8), 0, c.z - rz*(c.type==='car'?2.9:1.8)); collide(p.position);
-  u.vy = 0; u.onGround = true; u.legs.forEach(l=>l.rotation.x=0);
+  u.vy = 0; u.onGround = true; u.legs.forEach(l=>l.rotation.x=0); setTimeout(refreshButtons,0);
 }
 function toggleDrive(){ if(!playing) return; if(drive) exitVehicle(); else { const v = nearestVehicle(heroes[current]); if(v) enterVehicle(v); } }
 carBtn.addEventListener('touchstart', e=>{ e.preventDefault(); toggleDrive(); }, {passive:false});
@@ -1242,7 +1257,8 @@ function animateFig(o, dt, t){
   const u = o.userData;
   const moving = u.speedNow > 0.5;
   u._anim = true;
-  if(u.aim) setClip(u, 'gun', 0.15);
+  if(u.punchT > 0 && u.acts.punch) setClip(u, 'punch', 0.08);
+  else if(u.aim) setClip(u, 'gun', 0.15);
   else if(!u.onGround) setClip(u, u.acts.jump ? 'jump' : 'idle', 0.15);
   else if(u.speedNow > 4.5){ setClip(u, 'run'); u.cur.timeScale = Math.min(2.2, u.speedNow/6); }
   else if(moving){ setClip(u, 'walk'); u.cur.timeScale = Math.max(0.6, u.speedNow/1.5); }
@@ -1315,6 +1331,7 @@ HEROES.forEach((h,i)=>{
 });
 function select(i){
   if(!playing || i===current || eat) return;
+  setTimeout(refreshButtons,0);
   const a = heroes[current], b = heroes[i];
   b.position.copy(a.position); b.rotation.y = a.rotation.y;
   ['vy','onGround','carry','walk'].forEach(k=>{ b.userData[k] = a.userData[k]; });
@@ -1357,10 +1374,10 @@ function thiefPower(p, u, pow, dt){
   lineMesh.visible = false; lasers.forEach(l=>l.visible=false); sparks.visible=false;
   attachHandGun();
   gunRing.material.opacity = 0.5 + Math.sin(t*5)*0.3;
-  if(!thief.hasGun && p.position.distanceTo(groundGun.position) < 1.4){ thief.hasGun = true; groundGun.visible = gunRing.visible = false; toast('Você pegou uma arma! Chegue perto de alguém e segure PODER'); refreshUI(); }
+  if(!thief.hasGun && p.position.distanceTo(groundGun.position) < 2 && !thief.hinted){ thief.hinted = true; toast('Aperte ✋ PEGAR para pegar a arma'); }
   const pressed = pow && !powLatch; powLatch = pow;
   u.aim = thief.hasGun && pow;
-  if(pressed && !thief.hasGun) toast('Primeiro pegue a arma (círculo amarelo)');
+  
   if(!u.aim) return;
   // alvo: pedestre mais perto, na frente
   let best = null, bd = 7;
@@ -1402,10 +1419,59 @@ function thiefGuide(p, goal){
   let target = null, best = 1e9;
   if(!thief.hasGun){ target = groundGun.position; best = p.position.distanceTo(target); goal.textContent = '🔫 Pegue a arma: ' + Math.round(best) + ' m'; }
   else { for(const w of walkers){ if(!w.f.visible || w.flee>0) continue; const d = Math.hypot(w.f.position.x-p.position.x, w.f.position.z-p.position.z); if(d<best){ best=d; target=w.f.position; } }
-    goal.textContent = target ? '🧍 Alguém a ' + Math.round(best) + ' m · segure PODER perto' : 'Ninguém por perto'; }
+    goal.textContent = target ? '🧍 Alguém a ' + Math.round(best) + ' m · aperte RENDER perto' : 'Ninguém por perto'; }
   if(target){ arrow.visible = true; arrow.position.set(p.position.x, p.position.y + 2.7, p.position.z); arrow.rotation.y = Math.atan2(target.x-p.position.x, target.z-p.position.z); arrow.children.forEach(c=>c.material.color.set(0xffd21f)); }
   else arrow.visible = false;
 }
+
+
+// ---------- botões de ação (arma, correr, agachar, pegar, visão do carro) ----------
+let runHeld = false, firstPerson = true;
+const $b = id=>document.getElementById(id);
+function holdBtn(el, on, off){ el.addEventListener('touchstart', e=>{ e.preventDefault(); e.stopPropagation(); on(); }, {passive:false}); el.addEventListener('touchend', e=>{ e.preventDefault(); off&&off(); }); el.addEventListener('mousedown', e=>{ e.stopPropagation(); on(); }); el.addEventListener('mouseup', ()=>off&&off()); }
+holdBtn($b('run'), ()=>{ runHeld = true; $b('run').classList.add('on'); }, ()=>{ runHeld = false; $b('run').classList.remove('on'); });
+holdBtn($b('crouch'), ()=>toggleCrouch());
+holdBtn($b('grab'), ()=>grab());
+holdBtn($b('weapon'), ()=>cycleWeapon());
+holdBtn($b('view'), ()=>{ firstPerson = !firstPerson; toast(firstPerson ? '👁 Visão do motorista' : '👁 Visão de fora'); });
+addEventListener('keydown', e=>{ if(e.code==='KeyR') runHeld = true; if(e.code==='KeyC') toggleCrouch(); if(e.code==='KeyG') grab(); if(e.code==='KeyQ') cycleWeapon(); if(e.code==='KeyV' && drive) firstPerson = !firstPerson; });
+addEventListener('keyup', e=>{ if(e.code==='KeyR') runHeld = false; });
+function weaponsOf(h){ return h.id==='ladrao' ? (thief.hasGun ? ['soco','arma'] : ['soco']) : ['poder','soco']; }
+function curWeapon(){ const u = heroes[current].userData, w = weaponsOf(u.h); if(!w.includes(u.weapon)) u.weapon = u.h.id==='ladrao' ? w[w.length-1] : w[0]; return u.weapon; }
+const WICON = {soco:'👊', arma:'🔫', poder:'⚡'}, WNAME = {soco:'SOCO', arma:'RENDER', poder:'PODER'};
+function cycleWeapon(){ if(!playing) return; const u = heroes[current].userData, w = weaponsOf(u.h); u.weapon = w[(w.indexOf(curWeapon())+1)%w.length]; toast(WICON[u.weapon]+' '+(u.weapon==='soco'?'Soco':u.weapon==='arma'?'Arma':'Poder')); refreshButtons(); }
+function refreshButtons(){
+  if(!playing) return;
+  const h = HEROES[current], w = curWeapon(), show = (el, on)=>{ el.style.display = on ? 'flex' : 'none'; };
+  $b('weapon').textContent = WICON[w];
+  const foot = !drive; show($b('weapon'), foot); show($b('run'), isTouch && foot); show($b('crouch'), isTouch && foot && h.id==='ladrao'); show($b('grab'), isTouch && foot && h.id==='ladrao');
+  powBtn.innerHTML = WICON[w] + '<br>' + WNAME[w];
+}
+function toggleCrouch(){ const u = heroes[current].userData; if(!playing || drive || u.h.id!=='ladrao') return; u.crouch = !u.crouch; $b('crouch').classList.toggle('on', u.crouch); }
+function grab(){
+  if(!playing || drive) return; const p = heroes[current], u = p.userData;
+  if(u.h.id!=='ladrao') return;
+  if(!thief.hasGun && p.position.distanceTo(groundGun.position) < 2){ thief.hasGun = true; groundGun.visible = gunRing.visible = false; u.weapon = 'arma'; toast('🔫 Pegou a arma! Chegue perto de alguém e aperte RENDER'); refreshUI(); refreshButtons(); return; }
+  toast('Nada para pegar aqui');
+}
+function punch(p, u){
+  if(u.punchT > 0) return; u.punchT = 0.6;
+  const fx = Math.sin(p.rotation.y), fz = Math.cos(p.rotation.y);
+  setTimeout(()=>{
+    for(const w of walkers){ if(!w.f.visible || w.rob) continue; const dx = w.f.position.x-p.position.x, dz = w.f.position.z-p.position.z, d = Math.hypot(dx,dz);
+      if(d < 1.9 && (dx*fx+dz*fz)/d > 0.3){ const away = w.axis==='x' ? Math.sign(dx) : Math.sign(dz); w.dir = away||1; w.flee = 5; toast('Ai! Ele saiu correndo'); }
+    }
+    if(typeof crime!=='undefined' && u.h.id!=='ladrao') for(const r of crime.robbers){ if(r.state==='run' && Math.hypot(r.f.position.x-p.position.x, r.f.position.z-p.position.z) < 2.2) catchRobber(r); }
+  }, 250);
+}
+// painel e volante (visão do motorista)
+const dash = new THREE.Group();
+{ const dm = new THREE.MeshStandardMaterial({color:0x1b1b1b, roughness:0.8});
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.6,0.25,0.5), dm); board.position.set(0,-0.62,-1.25); board.scale.set(1.6,1,1.4); dash.add(board);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22,0.03,8,28), dm); wheel.position.set(-0.42,-0.5,-1.0); wheel.rotation.x = -0.35; dash.add(wheel); dash.userData.wheel = wheel;
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.04,0.02), dm); wheel.add(spoke);
+  const gauge = new THREE.Mesh(new THREE.CircleGeometry(0.06,20), new THREE.MeshBasicMaterial({color:0x2a3d55})); gauge.position.set(-0.42,-0.45,-1.12); gauge.rotation.x=-0.35; dash.add(gauge);
+  dash.visible = false; camera.add(dash); scene.add(camera); }
 
 // ---------- reset ----------
 function resetGame(){
@@ -1532,6 +1598,9 @@ function webAnchor(p){
 }
 let powLatch = false;
 function usePowers(p, u, h, pow, dt){
+  if(u.punchT > 0) u.punchT -= dt;
+  const wsel = curWeapon();
+  if(wsel==='soco'){ lineMesh.visible = false; lasers.forEach(l=>l.visible=false); sparks.visible=false; u.aim = false; if(h.id==='ladrao') attachHandGun(); if(pow && !powLatch) punch(p, u); powLatch = pow; return; }
   if(h.id==='ladrao'){ thiefPower(p, u, pow, dt); return; }
   // pressed this frame?
   const pressed = pow && !powLatch; powLatch = pow;
@@ -1656,7 +1725,7 @@ function stopGetaway(how){
 }
 function catchRobber(r){
   if(r.state!=='run') return;
-  r.state = 'caught'; r.tag.material.map.dispose(); r.f.remove(r.tag); r.tag = textSprite('PRESO!','#2fbf4a','#fff',3.6); r.tag.position.set(0,6.2,0); r.f.add(r.tag);
+  r.state = 'caught'; r.tag.material.map.dispose(); r.f.remove(r.tag); r.tag = textSprite('PRESO!','#2fbf4a','#fff',3.6); r.tag.position.set(0,2.5,0); r.f.add(r.tag);
   if(crime.robbers.every(x=>x.state==='caught')){
     crime.state = 'police'; crime.t = 0;
     const c = crime.robbers[0].f.position;
@@ -1666,7 +1735,7 @@ function catchRobber(r){
 }
 function endCrime(msg){
   crime.state = 'idle'; crime.timer = 40 + Math.random()*35; crime.bank = null;
-  crime.robbers.forEach(r=>{ r.f.visible = false; r.state = 'hidden'; if(r.tag.parent!==r.f || r.tag.material.map.image){} r.f.remove(r.tag); r.tag = textSprite('LADRÃO','#e3000b','#fff',3.6); r.tag.position.set(0,6.2,0); r.f.add(r.tag); });
+  crime.robbers.forEach(r=>{ r.f.visible = false; r.state = 'hidden'; if(r.tag.parent!==r.f || r.tag.material.map.image){} r.f.remove(r.tag); r.tag = textSprite('LADRÃO','#e3000b','#fff',3.6); r.tag.position.set(0,2.5,0); r.f.add(r.tag); });
   getaway.mode = 'hidden'; getaway.v = 0; alarm.visible = false; webBlob.visible = false; smoke.visible = false;
   if(crime.police){ scene.remove(crime.police); crime.police = null; }
   if(msg) toast(msg);
@@ -1757,6 +1826,7 @@ function drawHearts(){
   const hp = heroes[current].userData.hp; let html = '';
   for(let i=0;i<5;i++){ const v = hp - i*2; html += `<span class="heart ${v>=2?'full':v===1?'half':'empty'}">♥</span>`; }
   document.getElementById('hearts').innerHTML = html;
+  const bar = document.querySelector('#lifebar div'); bar.style.width = (hp*10)+'%'; bar.classList.toggle('low', hp<=3);
 }
 function hurt(reason){
   const p = heroes[current], u = p.userData;
@@ -1821,6 +1891,7 @@ document.getElementById('play').onclick = ()=>{
   document.getElementById('hud').style.display='flex';
   document.getElementById('power').style.display='block';
   if(isTouch){ jumpBtn.style.display='flex'; powBtn.style.display='flex'; }
+  document.getElementById('hearts').style.visibility='hidden'; document.getElementById('lifebar').style.display='block'; refreshButtons();
   document.getElementById('hearts').style.display='block';
   resetGame();
   toast('Siga a seta amarela!');
@@ -1879,7 +1950,8 @@ function update(dt){
   usePowers(p, u, h, pow, dt);
   const special = powerMove(p, u, ix, iz, dt);
   if(!special){
-  const spd = h.speed * (u.gliding ? 1.5 : 1) * (u.flying ? 2 : 1);
+  const spd = h.speed * (u.gliding ? 1.5 : 1) * (u.flying ? 2 : 1) * (runHeld && !u.crouch ? 1.8 : 1) * (u.crouch ? 0.45 : 1);
+  u.model.scale.y = u.model.scale.x * (u.crouch ? 0.74 : 1);
   u.mx = (u.mx||0) * Math.exp(-(u.onGround?6:0.8)*dt); u.mz = (u.mz||0) * Math.exp(-(u.onGround?6:0.8)*dt);
   p.position.x += (ix*spd + u.mx)*dt; p.position.z += (iz*spd + u.mz)*dt;
   u.speedNow = Math.hypot(ix,iz)*spd;
@@ -1915,7 +1987,7 @@ function update(dt){
   if(drive && drive.type==='moto'){ u.legs.forEach(l=>l.rotation.x=-1.35); u.arms.forEach(a=>{ a.rotation.x=-1.25; a.rotation.z=0; }); }
   // drive button
   if(!inside && playing){ const nv = drive ? null : nearestVehicle(p); carBtn.style.display = (drive || nv) ? 'flex' : 'none'; carBtn.classList.toggle('out', !!drive);
-    carBtn.innerHTML = drive ? '⬅<br>SAIR' : (nv ? (nv.type==='car' ? '🚗<br>DIRIGIR' : '🏍️<br>PILOTAR') : ''); if(!isTouch && (drive||nv)) carBtn.innerHTML += '<br><small>(F)</small>'; } else carBtn.style.display='none';
+    carBtn.innerHTML = drive ? '⬅<br>SAIR' : (nv ? (nv.type==='car' ? (h.id==='ladrao' ? '🔓<br>ABRIR' : '🚗<br>DIRIGIR') : '🏍️<br>PILOTAR') : ''); $b('view').style.display = drive && drive.type==='car' ? 'flex' : 'none'; if(!isTouch && (drive||nv)) carBtn.innerHTML += '<br><small>(F)</small>'; } else carBtn.style.display='none';
   if(!inside) updatePatch(p.position.x, p.position.z);
   // shop doors
   if(!inside){
@@ -1999,6 +2071,12 @@ function update(dt){
   camPos.lerp(desired, Math.min(1, dt*4));
   camera.position.copy(camPos);
   if(inside) camera.lookAt(p.position.x*0.8, p.position.y+1, p.position.z-3); else camera.lookAt(p.position.x, p.position.y+1.5, p.position.z);
+  const fp = !inside && drive && drive.type==='car' && firstPerson;
+  dash.visible = !!fp;
+  if(fp){ const c = drive, fx = Math.cos(c.ang), fz = -Math.sin(c.ang), sx = Math.sin(c.ang), sz = Math.cos(c.ang);
+    camera.position.set(c.x + fx*0.2 + sx*0.45, 1.85, c.z + fz*0.2 + sz*0.45);
+    camera.lookAt(c.x + fx*20, 1.2 - camPitch*6, c.z + fz*20); camPos.copy(camera.position);
+    dash.userData.wheel.rotation.z = (keys.ArrowLeft||keys.KeyA ? 0.6 : 0) - (keys.ArrowRight||keys.KeyD ? 0.6 : 0) - joy.x*0.8; }
   skyDome.position.copy(camera.position);
   sun.position.copy(p.position).addScaledVector(sunDir, 80); sun.target.position.copy(p.position);
 }
@@ -2009,7 +2087,7 @@ function loop(){
 }
 loop();
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
-window.__game = {walkers, thief, select:i=>select(i), hp:()=>heroes[current].userData.hp, hurt, isEating:()=>!!eat, crime, startCrime, getaway:()=>getaway, catchAll:()=>crime.robbers.forEach(catchRobber), traffic, toggleDrive, isDriving:()=>!!drive, setTod:v=>{tod=v; applyTime(); refreshEnv();}, setYaw:v=>{camYaw=v;}, heroes, people, zones, shops, select, enterShop, exitShop, setPow:v=>{powHeld=v;}, isInside:()=>!!inside, reset:resetGame, setJump:v=>{jumpHeld=v;}, start:()=>document.getElementById('play').click(), teleport:(x,y,z)=>{ heroes[current].position.set(x,y,z); }, camPos};
+window.__game = {cycleWeapon, grab, setFP:v=>firstPerson=v, walkers, thief, select:i=>select(i), hp:()=>heroes[current].userData.hp, hurt, isEating:()=>!!eat, crime, startCrime, getaway:()=>getaway, catchAll:()=>crime.robbers.forEach(catchRobber), traffic, toggleDrive, isDriving:()=>!!drive, setTod:v=>{tod=v; applyTime(); refreshEnv();}, setYaw:v=>{camYaw=v;}, heroes, people, zones, shops, select, enterShop, exitShop, setPow:v=>{powHeld=v;}, isInside:()=>!!inside, reset:resetGame, setJump:v=>{jumpHeld=v;}, start:()=>document.getElementById('play').click(), teleport:(x,y,z)=>{ heroes[current].position.set(x,y,z); }, camPos};
 });
 </script>
 </body>

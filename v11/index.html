@@ -404,7 +404,7 @@ function plazaBlock(cx,cz){
   parks.push([cx,cz]);
 }
 // trees (instanced)
-const treeList = [];
+const treeList = [], treeCells = [];
 function addTree(x,z,s,solid=true){ if(onRoad(x,z)) return; if(solid){ if(insideAny(x,z,1.5*s)) return; blocks.push({minx:x-0.45*s,maxx:x+0.45*s,minz:z-0.45*s,maxz:z+0.45*s,top:5.2*s,tree:true}); } treeList.push([x,z,s]); }
 
 // generate a city block (playable blocks get collision; scenery blocks don't)
@@ -479,24 +479,45 @@ flushBuildings();
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols,3)); g.computeVertexNormals(); return g; };
   const leafMat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.95});
   const trunkGeo = new THREE.CylinderGeometry(0.16,0.3,3.2,7); trunkGeo.translate(0,1.6,0);
-  const trunk = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({color:0x5b4636, roughness:1}), n);
-  const c1 = new THREE.InstancedMesh(crownGeo(1), leafMat, n), c2 = new THREE.InstancedMesh(crownGeo(2), leafMat, n), c3 = new THREE.InstancedMesh(crownGeo(3), leafMat, n);
+  const trunkMat = new THREE.MeshStandardMaterial({color:0x5b4636, roughness:1});
+  const crowns = [crownGeo(1), crownGeo(2), crownGeo(3)];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color(), V = (x,y,z)=>new THREE.Vector3(x,y,z);
   const GREENS = [0x3f6e2c,0x4a7a30,0x365f27,0x55803a,0x5d7a2e,0x2f5a2a];
-  treeList.forEach(([x,z,s],i)=>{
-    const h = (Math.sin(x*3.1+z*7.7)*0.5+0.5), lean = (h-0.5)*0.12;
-    e.set(lean, h*6.28, lean*0.6); q.setFromEuler(e);
-    m.compose(V(x,0,z), q, V(s*0.9,s*(0.85+h*0.3),s*0.9)); trunk.setMatrixAt(i,m);
-    const top = 3.0*s*(0.85+h*0.3);
-    const g = GREENS[Math.floor(h*GREENS.length)%GREENS.length];
-    const put = (mesh, dx,dy,dz, sc, sy, tint)=>{ e.set(0,h*9+dx,0); q.setFromEuler(e); m.compose(V(x+dx*s, top+dy*s, z+dz*s), q, V(sc*s, sc*s*sy, sc*s)); mesh.setMatrixAt(i,m); mesh.setColorAt(i, col.setHex(g).offsetHSL((tint-0.5)*0.03, 0, (tint-0.5)*0.08)); };
-    put(c1, 0, 0.9, 0, 2.0, 0.9, h);
-    put(c2, 0.9*(h-0.3), 0.3, -0.7, 1.45, 0.85, 1-h);
-    put(c3, -0.8, 0.5, 0.6*(0.5-h), 1.35, 0.9, h*0.7);
-  });
-  [c1,c2,c3].forEach(o=>o.instanceColor.needsUpdate=true);
-  [trunk,c1,c2,c3].forEach(o=>{ o.castShadow=true; o.receiveShadow=true; scene.add(o); });
+  // divide as árvores em quadrados de 96 m: cada quadrado é desenhado só se estiver perto e na frente da câmera
+  const CELL = 96, cells = {};
+  treeList.forEach(t=>{ const k = Math.floor(t[0]/CELL)+','+Math.floor(t[1]/CELL); (cells[k] = cells[k] || []).push(t); });
+  for(const k in cells){
+    const list = cells[k], cn = list.length;
+    const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, cn);
+    const [c1,c2,c3] = crowns.map(g=>new THREE.InstancedMesh(g, leafMat, cn));
+    let cx=0, cz=0;
+    list.forEach(([x,z,s],i)=>{ cx+=x/cn; cz+=z/cn;
+      const h = (Math.sin(x*3.1+z*7.7)*0.5+0.5), lean = (h-0.5)*0.12;
+      e.set(lean, h*6.28, lean*0.6); q.setFromEuler(e);
+      m.compose(V(x,0,z), q, V(s*0.9,s*(0.85+h*0.3),s*0.9)); trunk.setMatrixAt(i,m);
+      const top = 3.0*s*(0.85+h*0.3);
+      const g = GREENS[Math.floor(h*GREENS.length)%GREENS.length];
+      const put = (mesh, dx,dy,dz, sc, sy, tint)=>{ e.set(0,h*9+dx,0); q.setFromEuler(e); m.compose(V(x+dx*s, top+dy*s, z+dz*s), q, V(sc*s, sc*s*sy, sc*s)); mesh.setMatrixAt(i,m); mesh.setColorAt(i, col.setHex(g).offsetHSL((tint-0.5)*0.03, 0, (tint-0.5)*0.08)); };
+      put(c1, 0, 0.9, 0, 2.0, 0.9, h);
+      put(c2, 0.9*(h-0.3), 0.3, -0.7, 1.45, 0.85, 1-h);
+      put(c3, -0.8, 0.5, 0.6*(0.5-h), 1.35, 0.9, h*0.7);
+    });
+    [c1,c2,c3].forEach(o=>o.instanceColor.needsUpdate=true);
+    [trunk,c1,c2,c3].forEach(o=>{ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; scene.add(o); });
+    treeCells.push({trunk, crowns:[c1,c2,c3], sphere:new THREE.Sphere(new THREE.Vector3(cx,6,cz), CELL*0.75)});
+  }
 }
+const _frus = new THREE.Frustum(), _pv = new THREE.Matrix4();
+function updateTreeCells(){
+  camera.updateMatrixWorld(); _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_pv);
+  for(const c of treeCells){
+    const d = Math.hypot(c.sphere.center.x-camera.position.x, c.sphere.center.z-camera.position.z);
+    const on = d < 230 + CELLR && (d < CELLR*1.2 || _frus.intersectsSphere(c.sphere));
+    c.crowns.forEach(o=>o.visible = on);
+    c.trunk.visible = on && d < 150;
+  }
+}
+const CELLR = 72;
 // clouds
 const cloudTex = canvasTex(256,128,(c,W,H)=>{ for(let i=0;i<14;i++){ const x=40+Math.random()*176, y=50+Math.random()*40, r=22+Math.random()*30; const g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); } });
 cloudTex.wrapS = cloudTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -1983,7 +2004,7 @@ function update(dt){
 }
 function loop(){
   const dt = Math.min(clock.getDelta(), 0.05);
-  update(dt); humanPass(dt); renderer.render(inside ? inScene : scene, camera);
+  update(dt); humanPass(dt); if(!inside) updateTreeCells(); renderer.render(inside ? inScene : scene, camera);
   requestAnimationFrame(loop);
 }
 loop();

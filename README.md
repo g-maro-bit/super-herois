@@ -18,7 +18,7 @@ Missão: salvar as pessoas que pedem SOCORRO nos telhados e na rua e levá-las a
 
 ## Versões
 
-Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página inicial (`index.html`) abre direto na versão mais nova (hoje a `v10/`); as outras continuam no endereço da pasta. O jogo pode ser instalado como aplicativo no tablet (menu do Chrome → Instalar app).
+Cada versão fica numa pasta própria, todas jogáveis ao mesmo tempo. A página inicial (`index.html`) abre direto na versão mais nova (hoje a `v11/`); as outras continuam no endereço da pasta. O jogo pode ser instalado como aplicativo no tablet (menu do Chrome → Instalar app).
 
 | Pasta | O que mudou |
 |---|---|
